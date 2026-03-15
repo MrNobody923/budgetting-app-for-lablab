@@ -11,24 +11,16 @@ class SavingsPage extends StatefulWidget {
 
 class _SavingsPageState extends State<SavingsPage> {
   late Box<SavingsEntry> box;
-  late Box<double>
-  walletBox; // We can use this box to store the name string too
   String bubbleName = 'My Go Save';
 
   @override
   void initState() {
     super.initState();
     box = Hive.box<SavingsEntry>('savings_entries');
-    walletBox = Hive.box<double>('wallet');
-
-    // Load the saved name if it exists, otherwise use default
-    // Note: Since walletBox is Box<double>, we'll use a dynamic box or another box for strings
-    // For this example, I'll use a simple state variable, but you should save it to a Box<String>
   }
 
   double get total => box.values.fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
 
-  // Function to rename the bubble
   Future<void> _renameBubble() async {
     final textController = TextEditingController(text: bubbleName);
     final result = await showDialog<String>(
@@ -111,24 +103,35 @@ class _SavingsPageState extends State<SavingsPage> {
               const SizedBox(height: 30),
               const Text(
                 'Total savings',
-                style: TextStyle(color: Colors.grey, fontSize: 16),
+                style: TextStyle(
+                  color: Colors.black54,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+
+              // --- GOTYME STYLE FONT FOR HEADER ---
               Text(
                 '₱ ${total.toStringAsFixed(2)}',
                 style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 42,
+                  fontWeight: FontWeight.w900,
+                  fontFamily: 'serif', // Gives that elegant bank look
+                  letterSpacing: -1,
+                  color: Colors.black,
                 ),
               ),
+
               const Spacer(flex: 1),
+
               Center(
                 child: Column(
                   children: [
                     // The Bubble
                     Container(
-                      width: 220,
-                      height: 220,
+                      width: 230,
+                      height: 230,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         color: Color(0xFFF1F7F9),
@@ -136,14 +139,14 @@ class _SavingsPageState extends State<SavingsPage> {
                       child: Center(
                         child: Icon(
                           Icons.inventory_2_outlined,
-                          size: 90,
-                          color: Colors.purple[800],
+                          size: 100,
+                          color: Colors.purple[900],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
-                    // EDITABLE NAME SECTION
+                    // Editable Name Section
                     GestureDetector(
                       onTap: _renameBubble,
                       child: Row(
@@ -156,18 +159,22 @@ class _SavingsPageState extends State<SavingsPage> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Icon(Icons.edit, size: 16, color: Colors.grey[400]),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
+
+                    // --- GOTYME STYLE FONT FOR BUBBLE AMOUNT ---
                     Text(
                       '₱ ${total.toStringAsFixed(2)}',
                       style: const TextStyle(
-                        fontSize: 16,
-                        color: Colors.black54,
+                        fontSize: 18,
+                        color: Colors.black,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'serif',
                       ),
                     ),
                   ],
@@ -178,15 +185,17 @@ class _SavingsPageState extends State<SavingsPage> {
           );
         },
       ),
+
+      // Floating Action Button
       floatingActionButton: SizedBox(
-        width: 75,
-        height: 75,
+        width: 80,
+        height: 80,
         child: FloatingActionButton(
           onPressed: _addEntry,
-          backgroundColor: const Color(0xFF00FFFF),
-          elevation: 4,
+          backgroundColor: const Color(0xFF00FFFF), // Cyan
+          elevation: 6,
           shape: const CircleBorder(),
-          child: const Icon(Icons.add, size: 36, color: Colors.black87),
+          child: const Icon(Icons.add, size: 40, color: Colors.black87),
         ),
       ),
     );

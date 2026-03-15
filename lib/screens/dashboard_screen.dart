@@ -7,6 +7,70 @@ import '../models/bill_loan.dart';
 import '../models/investment.dart';
 import '../utils/formatter.dart';
 
+// Import other screens
+import 'savings_screen.dart';
+import 'goal_screen.dart';
+import 'investments_screen.dart';
+import 'bills_loans_screen.dart';
+
+/// 1. MAIN NAVIGATION SHELL
+class MainNavigationShell extends StatefulWidget {
+  const MainNavigationShell({super.key});
+
+  @override
+  State<MainNavigationShell> createState() => _MainNavigationShellState();
+}
+
+class _MainNavigationShellState extends State<MainNavigationShell> {
+  int _selectedIndex = 0;
+
+  final List<Widget> _screens = [
+    const DashboardScreen(),
+    const SavingsPage(),
+    const GoalScreen(),
+    const InvestmentsScreen(),
+    const BillsLoansScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: _screens),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: Colors.teal,
+        unselectedItemColor: Colors.grey,
+        showUnselectedLabels: true,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard_outlined),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.savings_outlined),
+            label: 'Savings',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.flag_outlined),
+            label: 'Goals',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.trending_up),
+            label: 'Invest',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.receipt_long),
+            label: 'Bills',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 2. REVISED DASHBOARD SCREEN
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -56,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             'savings_entries',
           ).listenable(),
           builder: (context, savingsBox, _) {
-            final savings = savingsBox.values.fold<double>(
+            final totalSavings = savingsBox.values.fold<double>(
               0.0,
               (sum, e) => sum + (e.amount ?? 0.0),
             );
@@ -90,7 +154,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             surfaceTintColor: Colors.transparent,
                           ),
 
-                          /// UNIFIED OVERVIEW CARD
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.all(16.0),
@@ -123,230 +186,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 20),
-
-                                  // --- THE MAIN CONTAINER CARD ---
-                                  Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: Colors.black,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        // 1. The Donut Chart inside the card
-                                        SizedBox(
-                                          height: 200,
-                                          child: Stack(
-                                            alignment: Alignment.center,
-                                            children: [
-                                              PieChart(
-                                                PieChartData(
-                                                  sectionsSpace: 4,
-                                                  centerSpaceRadius: 60,
-                                                  sections: _buildDonutSections(
-                                                    walletBalance,
-                                                    savings,
-                                                    expenses,
-                                                    investments,
-                                                  ),
-                                                ),
-                                              ),
-                                              Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Text(
-                                                    "${_walletPercent(walletBalance, savings, expenses, investments).toStringAsFixed(0)}%",
-                                                    style: const TextStyle(
-                                                      fontSize: 28,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                  const Text(
-                                                    "Wallet",
-                                                    style: TextStyle(
-                                                      color: Colors.grey,
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 24),
-
-                                        // 2. The Summary Cards Grid inside the card
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _buildMiniCard(
-                                                'Wallet',
-                                                walletBalance,
-                                                Colors.blue,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: _buildMiniCard(
-                                                'Investments',
-                                                investments,
-                                                const Color.fromARGB(
-                                                  255,
-                                                  115,
-                                                  115,
-                                                  115,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _buildMiniCard(
-                                                'Savings',
-                                                savings,
-                                                Colors.green,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: _buildMiniCard(
-                                                'Expenses',
-                                                expenses,
-                                                Colors.red,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                                  _buildTopOverviewCard(
+                                    walletBalance,
+                                    totalSavings,
+                                    expenses,
+                                    investments,
                                   ),
                                 ],
                               ),
                             ),
                           ),
 
-                          /// ACTION GRADIENT CARD
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 8,
                               ),
-                              child: Container(
-                                padding: const EdgeInsets.all(24),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF1B5E20),
-                                      Color(0xFF4CAF50),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.black,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      "Available Balance",
-                                      style: TextStyle(color: Colors.white70),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      formatCurrency(walletBalance),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: ElevatedButton.icon(
-                                            onPressed: () => _cashIn(context),
-                                            icon: const Icon(Icons.add),
-                                            label: const Text("Cash In"),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: ElevatedButton.icon(
-                                            onPressed: () =>
-                                                _moveCredits(context),
-                                            icon: const Icon(Icons.swap_horiz),
-                                            label: const Text("Move"),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              child: _buildBalanceCard(walletBalance),
                             ),
                           ),
 
-                          /// MODULE GRID
-                          SliverPadding(
-                            padding: const EdgeInsets.all(16),
-                            sliver: SliverGrid(
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                final modules = [
-                                  {
-                                    'title': 'Savings',
-                                    'icon': Icons.savings,
-                                    'route': '/savings',
-                                  },
-                                  {
-                                    'title': 'Goals',
-                                    'icon': Icons.flag,
-                                    'route': '/goal',
-                                  },
-                                  {
-                                    'title': 'Investments',
-                                    'icon': Icons.trending_up,
-                                    'route': '/investments',
-                                  },
-                                  {
-                                    'title': 'Bills/Loans',
-                                    'icon': Icons.receipt_long,
-                                    'route': '/bills_loans',
-                                  },
-                                ];
-                                final m = modules[index];
-                                return _buildModuleCard(
-                                  context,
-                                  m['title'] as String,
-                                  m['icon'] as IconData,
-                                  m['route'] as String,
-                                );
-                              }, childCount: 4),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 16,
-                                    crossAxisSpacing: 16,
-                                  ),
+                          /// THE GROUPED BAR CHART
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: _buildGroupedBarChart(),
                             ),
                           ),
+
+                          const SliverToBoxAdapter(child: SizedBox(height: 30)),
                         ],
                       ),
                     );
@@ -362,13 +231,308 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // --- REVISED HELPER WIDGETS ---
 
+  Widget _buildGroupedBarChart() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Monthly Trend",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const Text(
+            "Income, Expenses & Savings",
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              _buildLegendItem(color: Colors.teal[300]!, label: "Income"),
+              const SizedBox(width: 12),
+              _buildLegendItem(color: Colors.red[300]!, label: "Expenses"),
+              const SizedBox(width: 12),
+              _buildLegendItem(color: Colors.blue[300]!, label: "Savings"),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          SizedBox(
+            height: 220,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceBetween,
+                maxY: 6000,
+                barTouchData: BarTouchData(enabled: true),
+                titlesData: FlTitlesData(
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 35,
+                      getTitlesWidget: (value, meta) => Text(
+                        '${value.toInt()}',
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        const months = [
+                          'Jan',
+                          'Feb',
+                          'Mar',
+                          'Apr',
+                          'May',
+                          'Jun',
+                          'Jul',
+                          'Aug',
+                          'Sep',
+                          'Oct',
+                          'Nov',
+                          'Dec',
+                        ];
+                        if (value.toInt() >= 0 &&
+                            value.toInt() < months.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              months[value.toInt()],
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 10,
+                              ),
+                            ),
+                          );
+                        }
+                        return const Text("");
+                      },
+                    ),
+                  ),
+                ),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (value) =>
+                      FlLine(color: Colors.grey[200], strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                barGroups: [
+                  _buildGroupData(0, 5000, 4200, 800), // Jan
+                  _buildGroupData(1, 5000, 4100, 900), // Feb
+                  _buildGroupData(2, 5200, 4300, 900), // Mar
+                  _buildGroupData(3, 5000, 4000, 1000), // Apr
+                  _buildGroupData(4, 5000, 4500, 500), // May
+                  _buildGroupData(5, 5500, 4200, 1300), // Jun
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  BarChartGroupData _buildGroupData(
+    int x,
+    double income,
+    double expense,
+    double savings,
+  ) {
+    return BarChartGroupData(
+      x: x,
+      barRods: [
+        BarChartRodData(
+          toY: income,
+          color: Colors.teal[300],
+          width: 6,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        BarChartRodData(
+          toY: expense,
+          color: Colors.red[300],
+          width: 6,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        BarChartRodData(
+          toY: savings,
+          color: Colors.blue[300],
+          width: 6,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendItem({required Color color, required String label}) {
+    return Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: Colors.black54),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopOverviewCard(
+    double wallet,
+    double savings,
+    double expenses,
+    double investments,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 4,
+                    centerSpaceRadius: 60,
+                    sections: _buildDonutSections(
+                      wallet,
+                      savings,
+                      expenses,
+                      investments,
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "${_walletPercent(wallet, savings, expenses, investments).toStringAsFixed(0)}%",
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Text(
+                      "Wallet",
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(child: _buildMiniCard('Wallet', wallet, Colors.blue)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildMiniCard(
+                  'Investments',
+                  investments,
+                  Colors.grey[700]!,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildMiniCard('Savings', savings, Colors.green)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildMiniCard('Expenses', expenses, Colors.red)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalanceCard(double balance) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1B5E20), Color(0xFF4CAF50)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Available Balance",
+            style: TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            formatCurrency(balance),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => _cashIn(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text("Cash In"),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => _moveCredits(context),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text("Move"),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMiniCard(String title, double amount, Color color) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(
-          0xFFF8F9FA,
-        ), // Slightly darker grey to distinguish from the white parent card
+        color: const Color(0xFFF8F9FA),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.black12),
       ),
@@ -399,36 +563,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-
-  Widget _buildModuleCard(
-    BuildContext context,
-    String title,
-    IconData icon,
-    String route,
-  ) {
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Colors.black),
-      ),
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, route),
-        borderRadius: BorderRadius.circular(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: Colors.teal),
-            const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // --- CHART & DIALOG LOGIC (UNCHANGED) ---
 
   List<PieChartSectionData> _buildDonutSections(
     double wallet,
@@ -467,7 +601,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       PieChartSectionData(
         value: investments,
-        color: const Color.fromARGB(255, 137, 137, 137),
+        color: Colors.grey[700]!,
         radius: 25,
         showTitle: false,
       ),

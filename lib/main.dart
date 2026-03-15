@@ -17,21 +17,17 @@ import 'screens/investments_screen.dart';
 import 'screens/bills_loans_screen.dart';
 
 void main() async {
-  // 1. Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
-
-  // 2. Initialize Hive
   await Hive.initFlutter();
 
-  // 3. Register all Adapters
+  // Register all Adapters
   Hive.registerAdapter(SavingModuleAdapter());
   Hive.registerAdapter(SavingsEntryAdapter());
   Hive.registerAdapter(GoalAdapter());
   Hive.registerAdapter(InvestmentAdapter());
   Hive.registerAdapter(BillLoanAdapter());
 
-  // 4. Open ALL boxes used across the app
-  // This is the critical part to fix the "Box not found" error
+  // Open ALL boxes
   await Hive.openBox<double>('wallet');
   await Hive.openBox<SavingModule>('Me');
   await Hive.openBox<SavingModule>('Wife');
@@ -50,15 +46,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'GoSave',
-      debugShowCheckedModeBanner: false, // Removes the debug ribbon
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
         fontFamily: 'Roboto',
-        scaffoldBackgroundColor: const Color(
-          0xFFF5F5F5,
-        ), // Light grey for better card contrast
-
+        scaffoldBackgroundColor: const Color(0xFFF5F5F5),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
@@ -70,42 +63,87 @@ class MyApp extends StatelessWidget {
             fontSize: 22,
           ),
         ),
-
         cardTheme: CardThemeData(
           color: Colors.white,
-          elevation: 0, // Set to 0 because you are using outlines
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(
-              color: Colors.black,
-              width: 1,
-            ), // Standard black outline
+            side: const BorderSide(color: Colors.black, width: 1),
           ),
         ),
-
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.black26),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.black, width: 2),
-          ),
+        // Modern Bottom Nav Theme
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: Colors.white,
+          selectedItemColor: Colors.teal,
+          unselectedItemColor: Colors.grey,
+          type: BottomNavigationBarType.fixed,
+          elevation: 10,
         ),
       ),
       initialRoute: '/',
       routes: {
         '/': (context) => const LoginScreen(),
-        '/dashboard': (context) => const DashboardScreen(),
+        // CRITICAL CHANGE: The dashboard route now points to the Shell
+        '/dashboard': (context) => const MainNavigationShell(),
+        // These routes are still here for direct navigation if needed
         '/savings': (context) => const SavingsPage(),
         '/goal': (context) => const GoalScreen(),
         '/investments': (context) => const InvestmentsScreen(),
         '/bills_loans': (context) => const BillsLoansScreen(),
       },
+    );
+  }
+}
+
+/// --- MAIN NAVIGATION SHELL ---
+/// This holds the BottomBar and swaps the middle content
+class MainNavigationShell extends StatefulWidget {
+  const MainNavigationShell({super.key});
+
+  @override
+  State<MainNavigationShell> createState() => _MainNavigationShellState();
+}
+
+class _MainNavigationShellState extends State<MainNavigationShell> {
+  int _selectedIndex = 0;
+
+  // List of screens corresponding to the bottom bar items
+  final List<Widget> _screens = [
+    const DashboardScreen(),
+    const SavingsPage(),
+    const GoalScreen(),
+    const InvestmentsScreen(),
+    const BillsLoansScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: _screens),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Home'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.account_balance_wallet),
+            label: 'Savings',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.track_changes),
+            label: 'Goals',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.pie_chart), label: 'Invest'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.receipt_long),
+            label: 'Bills',
+          ),
+        ],
+      ),
     );
   }
 }
