@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-
 import '../models/savings_entry.dart';
 
 class SavingsPage extends StatefulWidget {
@@ -12,14 +11,53 @@ class SavingsPage extends StatefulWidget {
 
 class _SavingsPageState extends State<SavingsPage> {
   late Box<SavingsEntry> box;
+  late Box<double>
+  walletBox; // We can use this box to store the name string too
+  String bubbleName = 'My Go Save';
 
   @override
   void initState() {
     super.initState();
     box = Hive.box<SavingsEntry>('savings_entries');
+    walletBox = Hive.box<double>('wallet');
+
+    // Load the saved name if it exists, otherwise use default
+    // Note: Since walletBox is Box<double>, we'll use a dynamic box or another box for strings
+    // For this example, I'll use a simple state variable, but you should save it to a Box<String>
   }
 
-  double get total => box.values.fold(0.0, (sum, e) => sum + e.amount);
+  double get total => box.values.fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+
+  // Function to rename the bubble
+  Future<void> _renameBubble() async {
+    final textController = TextEditingController(text: bubbleName);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename Savings Goal'),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: "Enter name"),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, textController.text),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && result.isNotEmpty) {
+      setState(() {
+        bubbleName = result;
+      });
+    }
+  }
 
   Future<void> _addEntry() async {
     final textController = TextEditingController();
@@ -48,7 +86,7 @@ class _SavingsPageState extends State<SavingsPage> {
       ),
     );
     if (result != null) {
-      box.add(SavingsEntry(amount: result));
+      box.add(SavingsEntry(amount: result, date: DateTime.now()));
       setState(() {});
     }
   }
@@ -56,90 +94,99 @@ class _SavingsPageState extends State<SavingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Savings')),
-      body: Column(
-        children: [
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              'Total savings: ₱${total.toStringAsFixed(2)}',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final bubbles = <Widget>[];
-                  final entries = box.values.toList();
-                  double x = 0, y = 0;
-                  double bubbleSize = 70;
-                  double spacing = 16;
-                  for (int i = 0; i < entries.length; i++) {
-                    bubbles.add(
-                      Positioned(
-                        left: x,
-                        top: y,
-                        child: _bubble(entries[i].amount),
-                      ),
-                    );
-                    x += bubbleSize + spacing;
-                    if (i % 2 == 1) {
-                      x = 0;
-                      y += bubbleSize * 0.8 + spacing;
-                    }
-                  }
-                  // Add button bubble
-                  bubbles.add(
-                    Positioned(left: x, top: y, child: _bubbleButton()),
-                  );
-                  return Stack(children: bubbles);
-                },
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: ValueListenableBuilder(
+        valueListenable: box.listenable(),
+        builder: (context, Box<SavingsEntry> box, _) {
+          return Column(
+            children: [
+              const SizedBox(height: 30),
+              const Text(
+                'Total savings',
+                style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: null,
-    );
-  }
+              const SizedBox(height: 8),
+              Text(
+                '₱ ${total.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const Spacer(flex: 1),
+              Center(
+                child: Column(
+                  children: [
+                    // The Bubble
+                    Container(
+                      width: 220,
+                      height: 220,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFFF1F7F9),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.inventory_2_outlined,
+                          size: 90,
+                          color: Colors.purple[800],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
-  Widget _bubble(double amount) {
-    return Container(
-      width: 70,
-      height: 70,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color.fromARGB(255, 187, 188, 188),
-        border: Border.all(color: Colors.black, width: 1),
-      ),
-      child: Center(
-        child: Text(
-          '₱${amount.toStringAsFixed(2)}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
+                    // EDITABLE NAME SECTION
+                    GestureDetector(
+                      onTap: _renameBubble,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            bubbleName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.edit, size: 16, color: Colors.grey[400]),
+                        ],
+                      ),
+                    ),
 
-  Widget _bubbleButton() {
-    return GestureDetector(
-      onTap: _addEntry,
-      child: Container(
-        width: 70,
-        height: 70,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white,
-          border: Border.all(color: Colors.black, width: 2),
-        ),
-        child: const Center(
-          child: Icon(Icons.add, color: Colors.black, size: 32),
+                    const SizedBox(height: 4),
+                    Text(
+                      '₱ ${total.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(flex: 2),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: SizedBox(
+        width: 75,
+        height: 75,
+        child: FloatingActionButton(
+          onPressed: _addEntry,
+          backgroundColor: const Color(0xFF00FFFF),
+          elevation: 4,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.add, size: 36, color: Colors.black87),
         ),
       ),
     );

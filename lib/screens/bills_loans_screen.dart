@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/bill_loan.dart';
+import '../utils/formatter.dart';
 
 class BillsLoansScreen extends StatefulWidget {
   const BillsLoansScreen({super.key});
@@ -11,6 +12,7 @@ class BillsLoansScreen extends StatefulWidget {
 
 class _BillsLoansScreenState extends State<BillsLoansScreen> {
   Future<void> _addBillLoan() async {
+    final formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
     final amountController = TextEditingController();
     final descController = TextEditingController();
@@ -21,53 +23,65 @@ class _BillsLoansScreenState extends State<BillsLoansScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: const Text('Add Bill or Loan'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                ),
-                TextField(
-                  controller: amountController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Required' : null,
                   ),
-                  decoration: const InputDecoration(labelText: 'Amount'),
-                ),
-                TextField(
-                  controller: descController,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                ),
-                TextField(
-                  controller: statusController,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Text('Due Date: '),
-                    Text(
-                      dueDate == null
-                          ? 'Select'
-                          : dueDate!.toLocal().toString().split(' ')[0],
+                  TextFormField(
+                    controller: amountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.calendar_today),
-                      onPressed: () async {
-                        final date = await showDatePicker(
-                          context: context,
-                          initialDate: DateTime.now(),
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                        );
-                        if (date != null) setState(() => dueDate = date);
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                    decoration: const InputDecoration(labelText: 'Amount'),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Required';
+                      final amount = double.tryParse(v);
+                      if (amount == null) return 'Invalid number';
+                      if (amount <= 0) return 'Must be positive';
+                      return null;
+                    },
+                  ),
+                  TextFormField(
+                    controller: descController,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                  ),
+                  TextFormField(
+                    controller: statusController,
+                    decoration: const InputDecoration(labelText: 'Status'),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text('Due Date: '),
+                      Text(
+                        dueDate == null
+                            ? 'Select'
+                            : dueDate!.toLocal().toString().split(' ')[0],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.calendar_today),
+                        onPressed: () async {
+                          final date = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime.now(),
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                          );
+                          if (date != null) setState(() => dueDate = date);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -77,9 +91,9 @@ class _BillsLoansScreenState extends State<BillsLoansScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final name = nameController.text.trim();
-                final amount = double.tryParse(amountController.text);
-                if (name.isNotEmpty && amount != null && dueDate != null) {
+                if (formKey.currentState!.validate() && dueDate != null) {
+                  final name = nameController.text.trim();
+                  final amount = double.parse(amountController.text);
                   box.add(
                     BillLoan(
                       name: name,
@@ -126,7 +140,7 @@ class _BillsLoansScreenState extends State<BillsLoansScreen> {
               child: ListTile(
                 title: const Text('Total Bills & Loans'),
                 trailing: Text(
-                  '₱${total.toStringAsFixed(2)}',
+                  formatCurrency(total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -151,7 +165,7 @@ class _BillsLoansScreenState extends State<BillsLoansScreen> {
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('₱${bill.amount.toStringAsFixed(2)}'),
+                              Text(formatCurrency(bill.amount)),
                               if (bill.description != null &&
                                   bill.description!.isNotEmpty)
                                 Text('Description: ${bill.description!}'),

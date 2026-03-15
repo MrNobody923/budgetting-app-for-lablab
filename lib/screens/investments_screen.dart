@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/investment.dart';
+import '../utils/formatter.dart';
 
 class InvestmentsScreen extends StatefulWidget {
   const InvestmentsScreen({super.key});
@@ -120,7 +121,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
               child: ListTile(
                 title: const Text('Total Investments'),
                 trailing: Text(
-                  '₱${total.toStringAsFixed(2)}',
+                  formatCurrency(total),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -145,7 +146,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('₱${inv.amount.toStringAsFixed(2)}'),
+                              Text(formatCurrency(inv.amount)),
                               if (inv.description != null &&
                                   inv.description!.isNotEmpty)
                                 Text('Description: ${inv.description!}'),

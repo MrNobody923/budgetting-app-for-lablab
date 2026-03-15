@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/goal.dart';
+import '../models/savings_entry.dart';
+import '../utils/formatter.dart';
 
 class GoalScreen extends StatefulWidget {
   const GoalScreen({super.key});
@@ -21,8 +23,11 @@ class _GoalScreenState extends State<GoalScreen> {
   double get totalSaved => _getTotalSavings();
 
   double _getTotalSavings() {
-    final savingsBox = Hive.box('savings_entries');
-    return savingsBox.values.fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+    final savingsBox = Hive.box<SavingsEntry>('savings_entries');
+    return savingsBox.values.fold<double>(
+      0.0,
+      (sum, e) => sum + (e.amount ?? 0.0),
+    );
   }
 
   double get totalTarget => box.values.fold(0.0, (sum, g) => sum + g.target);
@@ -64,9 +69,9 @@ class _GoalScreenState extends State<GoalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Goal Setting')),
-      body: ValueListenableBuilder(
-        valueListenable: Hive.box('savings_entries').listenable(),
-        builder: (context, box, _) {
+      body: ValueListenableBuilder<Box<SavingsEntry>>(
+        valueListenable: Hive.box<SavingsEntry>('savings_entries').listenable(),
+        builder: (context, savingsBox, _) {
           final saved = _getTotalSavings();
           return Padding(
             padding: const EdgeInsets.all(16.0),
@@ -75,7 +80,7 @@ class _GoalScreenState extends State<GoalScreen> {
               children: [
                 const SizedBox(height: 16),
                 Text(
-                  'Total Saved: ₱${saved.toStringAsFixed(2)}',
+                  'Total Saved: ${formatCurrency(saved)}',
                   style: const TextStyle(fontSize: 20),
                 ),
                 const SizedBox(height: 16),
@@ -84,7 +89,7 @@ class _GoalScreenState extends State<GoalScreen> {
                   children: [
                     const Text('Yearly Target: '),
                     Text(
-                      '₱${totalTarget.toStringAsFixed(2)}',
+                      formatCurrency(totalTarget),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ],

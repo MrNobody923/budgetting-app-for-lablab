@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/saving_module.dart';
+import '../utils/formatter.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key, required this.accountName});
@@ -50,7 +51,7 @@ class _AccountScreenState extends State<AccountScreen> {
       appBar: AppBar(
         title: Text(widget.accountName),
         actions: [
-          Center(child: Text('Total: \$${total.toStringAsFixed(2)}')),
+          Center(child: Text('Total: ${formatCurrency(total)}')),
           const SizedBox(width: 16),
         ],
       ),
@@ -66,7 +67,7 @@ class _AccountScreenState extends State<AccountScreen> {
               final module = box.getAt(index)!;
               return ListTile(
                 title: Text(module.name),
-                subtitle: Text('\$${module.amount.toStringAsFixed(2)}'),
+                subtitle: Text(formatCurrency(module.amount)),
                 trailing: PopupMenuButton<String>(
                   onSelected: (choice) {
                     if (choice == 'edit') {
